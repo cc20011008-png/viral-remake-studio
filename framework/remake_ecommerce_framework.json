@@ -1,0 +1,145 @@
+{
+  "video_theme": "",
+  "ad_info": {
+    "video_info": {
+      "duration_sec": 0,
+      "aspect_ratio": "",
+      "content_type": "",
+      "macro_structure": [],
+      "core_psychology": [],
+      "reuse_warning": ""
+    },
+    "product_info": {
+      "category": "",
+      "core_brand_name": "",
+      "core_product_name": "",
+      "benefits_and_selling_points": [],
+      "core_promotion_target": "",
+      "target_audience": ""
+    }
+  },
+  "audiovisual_content": {
+    "overall_summary": {
+      "narrative_structure": "",
+      "price_and_offer_rights": [],
+      "first_3s_hook_strategy": "",
+      "direct_pain_points_and_demands": [],
+      "cta": ""
+    },
+    "segments": [
+      {
+        "segment_id": 1,
+        "time_range": "",
+        "content_summary": {
+          "content_type": "",
+          "narrative_emotion": "",
+          "narrative_method": "",
+          "narrative_purpose": "",
+          "core_psychology_mechanism": "",
+          "narrative_theme": ""
+        },
+        "script_and_subtitle": [
+          {
+            "text": "",
+            "highlight_keywords": [],
+            "claim_type": "",
+            "sentence_pattern": ""
+          }
+        ],
+        "people_interaction": {
+          "core_character_detail": "",
+          "core_character_action": "",
+          "interaction_depth_with_product": {
+            "level": "",
+            "evidence_action": ""
+          },
+          "non_core_character_overview": ""
+        },
+        "scene_visual": {
+          "visual_function": "",
+          "center_subject": "",
+          "scene": "",
+          "shot_size": "",
+          "camera_angle": "",
+          "camera_motion": "",
+          "product_visible": "",
+          "product_exposure_method": "",
+          "product_clarity": "",
+          "props": [],
+          "composition_layout": "",
+          "visual_style": ""
+        },
+        "audio": {
+          "voice_characteristics": "",
+          "voice_speed": "",
+          "volume_energy": "",
+          "pause_pattern": "",
+          "bgm": "",
+          "sfx": []
+        },
+        "editing": {
+          "shot_duration": "",
+          "layout": "",
+          "transition": "",
+          "beat_sync": "",
+          "on_screen_text_style": "",
+          "stickers_or_graphics": [],
+          "animation_effects": ""
+        }
+      }
+    ]
+  },
+  "remake_strategy": {
+    "remake_goal": "",
+    "remake_strength": "medium",
+    "core_remake_dna": {
+      "style_dna": {
+        "visual_style": "",
+        "shooting_style": "",
+        "subtitle_style": "",
+        "editing_rhythm": "",
+        "scene_texture": ""
+      },
+      "content_dna": {
+        "story_formula": "",
+        "character_relation": "",
+        "scene_formula": "",
+        "conflict_formula": "",
+        "resolution_formula": ""
+      },
+      "mechanism_dna": {
+        "hook_mechanism": "",
+        "pain_trigger": "",
+        "trust_builder": "",
+        "proof_method": "",
+        "conversion_driver": ""
+      }
+    },
+    "global_remake_prompt": {
+      "prompt_usage": "",
+      "complete_remake_prompt": "",
+      "partial_remake_prompt": "",
+      "positive_prompt": "",
+      "negative_prompt": "",
+      "style_keywords": [],
+      "must_include": [],
+      "must_avoid": []
+    },
+    "segment_remake_blueprint": [
+      {
+        "source_segment_id": 1,
+        "remake_role": "",
+        "keep": [],
+        "change": [],
+        "script_template": "",
+        "visual_template": "",
+        "product_insert_rule": ""
+      }
+    ],
+    "must_keep": [],
+    "must_change": [],
+    "product_adaptation_rules": [],
+    "asset_requirements": [],
+    "risk_notes": []
+  }
+}

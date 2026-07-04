@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>爆款视频解析与复刻工作台</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <header class="hero">
+        <div>
+        <p class="eyebrow">Viral Remake Studio · 火山视频理解</p>
+          <h1>爆款视频解析与复刻工作台</h1>
+          <p class="sub">上传视频，解析广告结构、视听分镜和复刻 DNA，生成全片 AIGC Prompt 与裂变创意。</p>
+        </div>
+        <div class="status" id="health">检测服务中...</div>
+      </header>
+
+      <section class="grid two">
+        <article class="card upload-card">
+          <h2>1. 上传视频</h2>
+          <div class="model-panel">
+            <label for="modelSelect">解析模型</label>
+            <select id="modelSelect">
+              <option value="ark-doubao-vision">火山方舟 Doubao Vision</option>
+            </select>
+            <div class="muted">使用火山方舟多模态理解直接分析所选时间段视频。</div>
+          </div>
+          <div class="drop" id="dropZone">
+            <input id="fileInput" type="file" accept="video/*" hidden />
+            <div class="drop-title">拖拽视频到这里，或点击选择</div>
+            <div class="muted">支持本地上传；短视频建议 10-90 秒</div>
+          </div>
+          <div class="or">或</div>
+          <div class="url-row">
+            <input id="urlInput" placeholder="粘贴视频直链，例如 https://.../video.mp4" />
+            <button id="urlBtn">链接上传</button>
+          </div>
+          <div class="range-panel" id="rangePanel" hidden>
+            <div class="range-title">2. 选择分析时间段</div>
+            <div class="range-row">
+              <label>开始秒数 <input id="startSec" type="number" min="0" step="0.1" value="0" /></label>
+              <label>结束秒数 <input id="endSec" type="number" min="0" step="0.1" value="0" /></label>
+            </div>
+            <div class="muted">将只抽取并分析该时间戳区间内的视频内容。</div>
+          </div>
+          <button class="primary" id="analyzeBtn" disabled>开始真实解析</button>
+          <div class="progress" id="progress">等待上传</div>
+        </article>
+
+        <article class="card preview-card">
+          <h2>视频预览</h2>
+          <video id="videoPreview" controls></video>
+          <div id="videoMeta" class="meta muted">暂无视频</div>
+        </article>
+      </section>
+
+      <section class="tabs card" id="resultSection" hidden>
+        <nav class="tab-nav">
+          <button class="tab active" data-tab="overview">爆款概览</button>
+          <button class="tab" data-tab="segments">分镜拆解</button>
+          <button class="tab" data-tab="prompt">复刻 Prompt</button>
+          <button class="tab" data-tab="variations">爆款裂变</button>
+          <button class="tab" data-tab="json">JSON 详情</button>
+        </nav>
+
+        <div class="tab-panel active" id="overview"></div>
+        <div class="tab-panel" id="segments"></div>
+        <div class="tab-panel" id="prompt"></div>
+        <div class="tab-panel" id="variations"></div>
+        <div class="tab-panel" id="json"></div>
+      </section>
+    </main>
+    <script src="/app.js"></script>
+  </body>
+</html>
