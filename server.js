@@ -19,6 +19,7 @@ const FRAME_SAMPLE_FPS = Number(process.env.FRAME_SAMPLE_FPS || 1);
 const FRAME_MAX_COUNT = Number(process.env.FRAME_MAX_COUNT || 16);
 const ARK_VISION_MODEL = process.env.ARK_VISION_MODEL || 'doubao-seed-2-0-lite-260428';
 const ARK_API_ENDPOINT = 'https://ark.cn-beijing.volces.com/api/v3/chat/completions';
+const ARK_API_KEY = process.env.LAS_API_KEY || process.env.ARK_API_KEY;
 
 await fs.mkdir(UPLOAD_ROOT, { recursive: true });
 
@@ -50,7 +51,7 @@ function resolveModel(model) {
 }
 
 async function callArkVision({ systemText, prompt, videoPath, temperature = 0.2 }) {
-  if (!process.env.ARK_API_KEY) throw new Error('ARK_API_KEY 未配置，无法调用火山方舟模型');
+  if (!ARK_API_KEY) throw new Error('LAS_API_KEY 或 ARK_API_KEY 未配置，无法调用火山方舟模型');
 
   const messages = [
     { role: 'system', content: systemText || '' },
@@ -80,7 +81,7 @@ async function callArkVision({ systemText, prompt, videoPath, temperature = 0.2 
   const res = await fetch(ARK_API_ENDPOINT, {
     method: 'POST',
     headers: {
-      'Authorization': `Bearer ${process.env.ARK_API_KEY}`,
+      'Authorization': `Bearer ${ARK_API_KEY}`,
       'Content-Type': 'application/json'
     },
     body: JSON.stringify({
