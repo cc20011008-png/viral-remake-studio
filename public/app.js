@@ -29,6 +29,7 @@ async function loadExistingResult(videoId) {
   if (!res.ok) throw new Error(data.error || '加载已有分析失败');
   currentVideo = { video_id: data.video_id, video_url: data.video_url, info: data.info };
   currentAnalysis = data.analysis;
+  mergePresetVariations(currentAnalysis, data.variations);
   $('videoPreview').src = data.video_url;
   renderVideoMeta(data.info);
   setupRangeInputs(data.info);
@@ -36,6 +37,23 @@ async function loadExistingResult(videoId) {
   $('resultSection').hidden = false;
   $('analyzeBtn').disabled = false;
   setProgress('已加载分析结果');
+}
+
+async function loadDemoCase() {
+  setProgress('正在加载案例展示...');
+  const res = await fetch('/demo/case.json');
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || '加载案例失败');
+  currentVideo = { video_id: data.video_id, video_url: data.video_url, info: data.info, isDemo: true };
+  currentAnalysis = data.analysis;
+  mergePresetVariations(currentAnalysis, data.variations);
+  $('videoPreview').src = data.video_url;
+  renderVideoMeta(data.info);
+  setupRangeInputs(data.info);
+  renderAnalysis(currentAnalysis);
+  $('resultSection').hidden = false;
+  $('analyzeBtn').disabled = true;
+  setProgress('已加载案例展示');
 }
 
 function renderVideoMeta(info) {
@@ -77,6 +95,8 @@ async function uploadFile(file) {
   const data = await res.json();
   if (!res.ok) throw new Error(data.error || '上传失败');
   currentVideo = data;
+  currentAnalysis = null;
+  $('resultSection').hidden = true;
   $('videoPreview').src = data.video_url;
   renderVideoMeta(data.info);
   setupRangeInputs(data.info);
@@ -94,6 +114,8 @@ async function uploadUrl() {
   const data = await res.json();
   if (!res.ok) throw new Error(data.error || '链接上传失败');
   currentVideo = data;
+  currentAnalysis = null;
+  $('resultSection').hidden = true;
   $('videoPreview').src = data.video_url;
   renderVideoMeta(data.info);
   setupRangeInputs(data.info);
@@ -117,7 +139,9 @@ async function analyze() {
   currentAnalysis = data.analysis;
   renderAnalysis(currentAnalysis);
   $('resultSection').hidden = false;
-  setProgress('解析完成');
+  setProgress('解析完成，正在自动推导爆款裂变...');
+  const generated = await generateVariations({ auto: true });
+  setProgress(generated ? '解析完成，爆款裂变已生成' : '解析完成，裂变自动生成失败，可稍后重试');
   $('analyzeBtn').disabled = false;
 }
 
@@ -213,40 +237,112 @@ function renderPrompt(a) {
 }
 
 function renderVariationPlaceholder() {
-  const preset = currentAnalysis?.viral_variations || currentAnalysis?.variations || currentAnalysis?.remake_strategy?.viral_variations || [];
+  const preset = extractVariationList(currentAnalysis);
+  const action = currentVideo?.isDemo
+    ? '<div class="empty compact">案例展示使用预置裂变结果。</div>'
+    : '<button class="primary" onclick="generateVariations()">重新生成爆款裂变</button>';
   $('variations').innerHTML = `
-    <button class="primary" onclick="generateVariations()">基于底层机制重新生成爆款裂变</button>
-    <div id="variationContent">${preset.length ? renderVariationList(preset) : '<div class="empty">当前结果未内置裂变创意，点击按钮后将基于风格、结构、机制推演新场景和新创意。</div>'}</div>
+    ${action}
+    <div id="variationContent">${preset.length ? renderVariationList(preset) : '<div class="empty">解析完成后会自动基于风格、结构、机制推演新场景和新创意。</div>'}</div>
   `;
 }
 
-function renderVariationList(list = []) {
-  if (!list.length) return '<div class="empty">暂无裂变创意</div>';
-  return `<div class="variation-grid">${list.map(item => `
-    <article class="info-box">
-      <h3>${escapeHtml(item.title || '裂变创意')}</h3>
-      <p><b>场景：</b>${escapeHtml(item.scenario || '')}</p>
-      <p><b>角度：</b>${escapeHtml(item.creative_angle || '')}</p>
-      <p><b>结构：</b>${escapeHtml(item.narrative_structure || '')}</p>
-      <details><summary>Prompt / JSON</summary><pre>${escapeHtml(JSON.stringify(item, null, 2))}</pre></details>
-    </article>
-  `).join('')}</div>`;
+function mergePresetVariations(analysis, variations) {
+  const list = extractVariationList(variations);
+  if (analysis && list.length) analysis.viral_variations = list;
 }
 
-async function generateVariations() {
-  if (!currentVideo || !currentAnalysis) return;
-  $('variationContent').innerHTML = '<div class="empty">模型推演裂变创意中...</div>';
+function extractVariationList(data) {
+  if (!data) return [];
+  if (Array.isArray(data)) return data.flatMap(extractVariationList);
+  if (typeof data !== 'object') return [];
+
+  const listKeys = [
+    'viral_variations',
+    'variations',
+    'viral_creative_list',
+    'ideas',
+    'items',
+    'creatives',
+    'list',
+    'creative_variations',
+    '爆款裂变',
+    '裂变创意'
+  ];
+  for (const key of listKeys) {
+    if (Array.isArray(data[key])) return extractVariationList(data[key]);
+  }
+  if (data.remake_strategy?.viral_variations) return extractVariationList(data.remake_strategy.viral_variations);
+  if (data.title || data.scenario || data.scene || data.creative_angle || data.angle || data.aigc_prompt || data.prompt) return [data];
+  return [];
+}
+
+function readField(item, paths) {
+  for (const path of paths) {
+    const value = path.split('.').reduce((obj, key) => obj?.[key], item);
+    if (value !== undefined && value !== null && value !== '') return value;
+  }
+  return '';
+}
+
+function formatVariationValue(value, fallback = '未提供') {
+  if (Array.isArray(value)) return value.map(x => formatVariationValue(x, '')).filter(Boolean).join('<br>');
+  if (value && typeof value === 'object') return `<pre>${escapeHtml(JSON.stringify(value, null, 2))}</pre>`;
+  return escapeHtml(value || fallback);
+}
+
+function normalizeVariation(item) {
+  return {
+    title: readField(item, ['title', 'name', 'idea_title', 'creative_title', '标题']),
+    scenario: readField(item, ['scenario', 'scene', 'application_scenario', 'usage_scenario', '场景', '使用场景', '应用场景']),
+    creative_angle: readField(item, ['creative_angle', 'angle', 'core_angle', 'selling_angle', '创意角度', '切入角度', '角度']),
+    narrative_structure: readField(item, ['narrative_structure', 'structure', 'story_structure', '叙事结构', '结构']),
+    aigc_prompt: readField(item, ['aigc_prompt', 'prompt', 'video_prompt', 'AIGC提示词', '提示词']),
+    risk_notes: readField(item, ['risk_notes', 'risk', 'notes', '风险提示', '风险'])
+  };
+}
+
+function renderVariationList(list = []) {
+  const normalized = extractVariationList(list);
+  if (!normalized.length) return '<div class="empty">暂无裂变创意</div>';
+  return `<div class="variation-grid">${normalized.map(item => {
+    const v = normalizeVariation(item);
+    return `
+    <article class="info-box">
+      <h3>${escapeHtml(v.title || '裂变创意')}</h3>
+      <p><b>场景：</b>${formatVariationValue(v.scenario)}</p>
+      <p><b>角度：</b>${formatVariationValue(v.creative_angle)}</p>
+      <p><b>结构：</b>${formatVariationValue(v.narrative_structure)}</p>
+      <p><b>AIGC Prompt：</b>${formatVariationValue(v.aigc_prompt)}</p>
+      <p><b>风险提示：</b>${formatVariationValue(v.risk_notes)}</p>
+      <details><summary>完整 JSON</summary><pre>${escapeHtml(JSON.stringify(item, null, 2))}</pre></details>
+    </article>
+  `;
+  }).join('')}</div>`;
+}
+
+async function generateVariations(options = {}) {
+  if (!currentVideo || !currentAnalysis || currentVideo.isDemo) return false;
+  const content = $('variationContent');
+  if (content) content.innerHTML = '<div class="empty">模型推演裂变创意中...</div>';
   const res = await fetch(`/api/videos/${currentVideo.video_id}/variations`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ analysis: currentAnalysis, model: getSelectedModel() })
   });
   const data = await res.json();
-  if (!res.ok) throw new Error(data.error || '裂变失败');
-  const list = Array.isArray(data) ? data
-    : data.variations || data.items || data.creatives || data.list || [];
+  if (!res.ok) {
+    if (options.auto && content) {
+      content.innerHTML = '<div class="empty">裂变自动生成失败，可稍后点击重新生成。</div>';
+      return false;
+    }
+    throw new Error(data.error || '裂变失败');
+  }
+  const list = extractVariationList(data);
   currentAnalysis.viral_variations = list;
-  $('variationContent').innerHTML = renderVariationList(list);
+  if (content) content.innerHTML = renderVariationList(list);
+  renderJson(currentAnalysis);
+  return true;
 }
 
 function renderJson(a) {
@@ -271,6 +367,7 @@ $('dropZone').addEventListener('dragleave', () => $('dropZone').classList.remove
 $('dropZone').addEventListener('drop', e => { e.preventDefault(); $('dropZone').classList.remove('drag'); uploadFile(e.dataTransfer.files[0]).catch(showError); });
 $('fileInput').addEventListener('change', e => uploadFile(e.target.files[0]).catch(showError));
 $('urlBtn').addEventListener('click', () => uploadUrl().catch(showError));
+$('demoBtn').addEventListener('click', () => loadDemoCase().catch(showError));
 $('analyzeBtn').addEventListener('click', () => analyze().catch(showError));
 document.querySelectorAll('.tab').forEach(btn => btn.addEventListener('click', () => {
   document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));

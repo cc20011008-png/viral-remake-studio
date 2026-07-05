@@ -320,6 +320,32 @@ async function loadFramework() {
   return JSON.parse(raw);
 }
 
+function collectVariationItems(value) {
+  if (!value) return [];
+  if (Array.isArray(value)) return value.flatMap(collectVariationItems);
+  if (typeof value !== 'object') return [];
+
+  const listKeys = [
+    'variations',
+    'viral_variations',
+    'viral_creative_list',
+    'ideas',
+    'items',
+    'creatives',
+    'list',
+    'creative_variations',
+    '爆款裂变',
+    '裂变创意'
+  ];
+  for (const key of listKeys) {
+    if (Array.isArray(value[key])) return collectVariationItems(value[key]);
+  }
+  if (value.remake_strategy?.viral_variations) {
+    return collectVariationItems(value.remake_strategy.viral_variations);
+  }
+  return [value];
+}
+
 async function analyzeVideo({ videoId, videoPath, startSec, endSec, model }) {
   const dir = path.join(UPLOAD_ROOT, videoId);
   const sourceInfo = await ffprobe(videoPath);
@@ -392,12 +418,19 @@ app.get('/api/videos/:id/result', async (req, res, next) => {
     const files = await fs.readdir(dir);
     const source = files.find((f) => f.startsWith('source.')) || files.find((f) => f.startsWith('source'));
     const analysis = JSON.parse(await fs.readFile(path.join(dir, 'analysis.json'), 'utf-8'));
+    const variationsPath = path.join(dir, 'variations.json');
+    let variations = [];
+    if (fssync.existsSync(variationsPath)) {
+      variations = collectVariationItems(JSON.parse(await fs.readFile(variationsPath, 'utf-8')));
+      analysis.viral_variations = variations;
+    }
     const info = source ? await ffprobe(path.join(dir, source)) : analysis.ad_info?.video_info || {};
     res.json({
       video_id: req.params.id,
       video_url: source ? `/uploads/${req.params.id}/${source}` : '',
       info,
-      analysis
+      analysis,
+      variations
     });
   } catch (err) { next(err); }
 });
@@ -433,8 +466,7 @@ app.post('/api/videos/:id/variations', async (req, res, next) => {
       temperature: 0.7
     });
     const variations = extractJsonObject(text);
-    const normalized = Array.isArray(variations) ? variations
-      : variations.variations || variations.items || variations.creatives || variations.list || [variations];
+    const normalized = collectVariationItems(variations);
     await fs.writeFile(path.join(dir, 'variations.json'), JSON.stringify(normalized, null, 2), 'utf-8');
     res.json(normalized);
   } catch (err) { next(err); }
